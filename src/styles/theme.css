@@ -1382,3 +1382,22 @@ html[data-theme="night"] .hwh.hwh.hwh .gx-deck-card--lite { --wd-on: #3a0d2c; --
 @media (prefers-reduced-motion: reduce) {
   .hwh.hwh.hwh.gx-dz-root .gx-deck.gx-dz .gx-deck-card { transition: opacity .2s; }
 }
+
+/* ================================================================ v2 home: join after the pillar cards
+ * The partners strip that sat between "AI is all we do" and "What We Deliver" is removed. Without
+ * it the two sections' paddings doubled up (196px under the cards against 72px above them), so the
+ * pillars section ends tighter, and each section's background glow now fades out at the shared
+ * edge instead of being cut off in a hard line. */
+.hwh.hwh.hwh .hwh-pos { padding-bottom: 28px; }
+.hwh.hwh.hwh .hwh-pos::before, .hwh.hwh.hwh .hwh-bento-sec::before { animation: none; transform: none; opacity: .85; }   /* the drift scales the glow past the edge */
+.hwh.hwh.hwh .hwh-pos::before {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 260px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 260px), transparent 100%);
+}
+.hwh.hwh.hwh .hwh-bento-sec::before {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 280px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 280px);
+}
+@media (max-width: 767px) {
+  .hwh.hwh.hwh .hwh-pos { padding-bottom: 20px; }
+}
