@@ -662,7 +662,12 @@
   var CW = 380, CH = 418;
 
   function frontIdx() { for (var i = 0; i < N; i++) if (cards[i].classList.contains('is-front')) return i; return -1; }
-  function scaleFor() { return Math.max(1.05, Math.min(1.75, (innerHeight * 0.8) / CH, (innerWidth * 0.5) / CW)); }
+  // the zoom stays inside the deck's outer frame: the copy grows until it fills the frame's height
+  var frame = deck.querySelector('.gx-deck-stage');
+  var FIT = 14, ARROW_OUT = 0;    // px kept clear inside the frame; arrows sit centred on its side edges
+  function frameRect() { return frame.getBoundingClientRect(); }
+  function scaleFor(fr) { return Math.max(1, Math.min((fr.height - 2 * FIT) / CH, (fr.width - 2 * FIT) / CW)); }
+  function centre(fr) { return { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 }; }
   var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
 
   function build() {
@@ -688,13 +693,18 @@
   }
 
   function layout() {
-    var s = scaleFor(), w = CW * s, h = CH * s;
-    var gap = Math.min(110, Math.max(70, innerWidth * 0.05));
-    prevBtn.style.left = -(w / 2 + gap) + 'px'; nextBtn.style.left = (w / 2 + gap) + 'px';
-    cap.style.top = (h / 2 + 18) + 'px';
-    pad.style.cssText = 'left:' + -(w / 2 + gap + 50) + 'px;top:' + -(h / 2 + 30) + 'px;width:' + (w + 2 * gap + 100) + 'px;height:' + (h + 90) + 'px';
+    var fr = frameRect(), c = centre(fr), s = scaleFor(fr);
+    // everything is placed around the frame's centre; the dimmed backdrop and the hover area are the frame itself
+    stage.style.left = c.x + 'px'; stage.style.top = c.y + 'px';
+    var bd = root.querySelector('.gx-dz-backdrop');
+    bd.style.cssText = 'left:' + fr.left + 'px;top:' + fr.top + 'px;width:' + fr.width + 'px;height:' + fr.height + 'px';
+    prevBtn.style.left = -(fr.width / 2 + ARROW_OUT) + 'px'; nextBtn.style.left = (fr.width / 2 + ARROW_OUT) + 'px';
+    var reach = ARROW_OUT + 30;   // the hover area takes in the arrows on the frame edges
+    pad.style.cssText = 'left:' + -(fr.width / 2 + reach) + 'px;top:' + -fr.height / 2 + 'px;width:' + (fr.width + 2 * reach) + 'px;height:' + fr.height + 'px';
     return s;
   }
+  // offset from the frame's centre to a card's place on the page
+  function offsetTo(r) { var c = centre(frameRect()); return { x: r.left + r.width / 2 - c.x, y: r.top + r.height / 2 - c.y }; }
 
   function makeCopy(i) {
     var c = cards[i].cloneNode(true);
@@ -710,8 +720,8 @@
     var next = makeCopy(i);
     if (fromRect) {
       // grow out of the card's place on the page
-      var dx = fromRect.left + fromRect.width / 2 - innerWidth / 2, dy = fromRect.top + fromRect.height / 2 - innerHeight / 2;
-      next.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + (fromRect.width / CW) + ')';
+      var o = offsetTo(fromRect);
+      next.style.transform = 'translate(' + o.x + 'px,' + o.y + 'px) scale(' + (fromRect.width / CW) + ')';
     } else {
       next.style.transform = 'translateY(60px) scale(' + s * 0.92 + ')'; next.style.opacity = '0';
     }
@@ -747,8 +757,8 @@
     if (current) {
       var i = frontIdx(), r = i >= 0 ? cards[i].getBoundingClientRect() : null;
       if (r && !reduce.matches) {
-        var dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2;
-        current.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + (r.width / CW) + ')';
+        var o = offsetTo(r);
+        current.style.transform = 'translate(' + o.x + 'px,' + o.y + 'px) scale(' + (r.width / CW) + ')';
       } else current.style.opacity = '0';
     }
     document.removeEventListener('keydown', onKey);
@@ -779,6 +789,7 @@
     if (!open) return;
     var r = track.getBoundingClientRect();
     if (r.top > innerHeight * 0.35 || r.bottom < innerHeight * 0.65) close();
+    else layout();   // keep the zoom on the frame as the pinned stage settles
   }, { passive: true });
   addEventListener('resize', function () { if (open && current) { var s = layout(); current.style.transform = 'scale(' + s + ')'; } });
 

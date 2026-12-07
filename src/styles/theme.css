@@ -1332,6 +1332,9 @@ html[data-theme="night"] .elementor-heading-title { text-shadow: 0 0 40px rgba(2
 html[data-theme="night"] .hwh.hwh.hwh .gx-deck-card--lite { --wd-on: #3a0d2c; --wd-pad: rgba(58, 13, 44, .92); --dk-chip-bg: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .42), rgba(255, 220, 240, .1) 55%, rgba(120, 30, 90, .25) 100%); --dk-chip-line: rgba(255, 220, 240, .45); }
 
 /* ================================================================ v2 deck focus view ("bulge")
+ * Update: the zoom is contained by the deck's outer frame (.gx-deck-stage). The copy grows to
+ * the frame's height, and the dimmed backdrop and the hover area are the frame itself; the rest
+ * of the page stays as it is. The caption is not shown (the frame's own footer stays visible).
  * Hovering the front "What We Deliver" card opens a focus view (theme.js, initDeckFocus): the page
  * dims and blurs, and a copy of the card grows out of its place into the middle of the screen.
  * Scrolling keeps driving the deck underneath, so the enlarged card follows the front card.
@@ -1341,7 +1344,7 @@ html[data-theme="night"] .hwh.hwh.hwh .gx-deck-card--lite { --wd-on: #3a0d2c; --
   display: block; min-height: 0; padding: 0; margin: 0; overflow: visible;
 }
 .hwh.hwh.hwh.gx-dz-root .gx-dz-backdrop {
-  position: absolute; inset: 0; pointer-events: auto; opacity: 0;
+  position: absolute; inset: 0; pointer-events: auto; opacity: 0; border-radius: 28px; overflow: hidden;
   background: radial-gradient(70% 70% at 50% 50%, rgba(60, 10, 46, .45), rgba(12, 3, 10, .78) 72%), rgba(12, 3, 10, .35);
   -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9);
   transition: opacity .45s var(--gx-ease);
@@ -1401,3 +1404,9 @@ html[data-theme="night"] .hwh.hwh.hwh .gx-deck-card--lite { --wd-on: #3a0d2c; --
 @media (max-width: 767px) {
   .hwh.hwh.hwh .hwh-pos { padding-bottom: 20px; }
 }
+
+.hwh.hwh.hwh.gx-dz-root .gx-dz-cap { display: none; }
+.hwh.hwh.hwh.gx-dz-root .gx-dz-nav { width: 44px; height: 44px; margin: -22px 0 0 -22px; background: rgba(30, 8, 26, .7) !important; }
+.hwh.hwh.hwh.gx-dz-root .gx-dz-nav svg { width: 20px; height: 20px; }
+/* the overlay borrows the .hwh class for the card styles, not the page's full-screen background layers */
+.hwh.hwh.hwh.gx-dz-root::before, .hwh.hwh.hwh.gx-dz-root::after { display: none !important; content: none !important; }
