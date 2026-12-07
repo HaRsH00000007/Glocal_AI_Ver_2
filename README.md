@@ -16,7 +16,7 @@ git clone https://github.com/HaRsH00000007/Glocal_AI.git
 cd Glocal_AI
 npm install
 npm run build     # src/ -> dist/
-npm run serve     # http://localhost:4321
+npm run serve     # http://localhost:4322
 ```
 
 `npm run dev` does both. After editing anything in `src/`, run `npm run build` again and
@@ -93,6 +93,19 @@ real submissions.
 - Analytics, ad pixels, chat widgets, reCAPTCHA and marketing pop-ups are removed.
 - Blog filtering and pagination run in the browser instead of through WordPress AJAX.
 - Site search and other server-side features are not available in a static build.
+
+## Version 2: "Aurora" theme
+
+This copy (`Glocal_AI_ver_2`) restyles the site after a dark plum / orchid reference design:
+
+- Palette: plum-black grounds (`#12070f`), orchid magenta accents (`#d62a9d`), rose pink
+  highlights (`#f59ad3`), deep plum secondary surfaces (`#5a2a63`). The hue families live in
+  `H` in `scripts/theme/recolor.mjs`; hand-set colours in `src/styles/theme.css` and
+  `src/scripts/theme.js` use the same values.
+- Night is now the default (a saved Day choice is still respected; the header toggle still works).
+- The `v2 "Aurora" theme` block at the end of `src/styles/theme.css` adds the hero light beam,
+  starfield and glowing arc, the glass pill navigation, pill buttons, and the Urbanist display
+  font (loaded in `src/layouts/base.html`) for headings, navigation and buttons.
 
 ## Glocal AI theme (Day / Night)
 

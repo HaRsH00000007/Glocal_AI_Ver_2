@@ -15,7 +15,7 @@
       btns[i].setAttribute('title', night ? 'Day mode' : 'Night mode');
     }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', night ? '#0c1215' : '#17303a');
+    if (meta) meta.setAttribute('content', night ? '#0c1215' : '#12070f');
   }
   var timer;
   function apply(mode, animate) {
@@ -58,7 +58,7 @@
 // pink on a light surface deepens to Glocal magenta, magenta on a dark surface lifts to blush.
 // Runs again after every Day / Night switch, since surfaces change lightness between modes.
 (function () {
-  var DEEP = '#b8164e', LIFT = '#ff8fab';
+  var DEEP = '#b01d86', LIFT = '#f59ad3';
   function rgb(s) { var m = s && s.match(/[\d.]+/g); return m ? m.map(Number) : null; }
   function lum(c) {
     var a = [c[0], c[1], c[2]].map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
@@ -216,7 +216,7 @@
 
     // ---- palettes: left loop amber -> crimson at the crossing -> magenta / blush on the right
     var PAL = {
-      day: { ramp: [[232, 112, 44], [167, 15, 65], [217, 27, 92]], node: '#d91b5c', halo: 'rgba(217,27,92,', halA: 0.28, alpha: 0.85, comp: 'source-over' },
+      day: { ramp: [[232, 112, 44], [167, 15, 65], [217, 27, 92]], node: '#d62a9d', halo: 'rgba(214, 42, 157,', halA: 0.28, alpha: 0.85, comp: 'source-over' },
       night: { ramp: [[255, 150, 80], [255, 79, 134], [255, 143, 171]], node: '#ff4f86', halo: 'rgba(111,217,236,', halA: 0.55, alpha: 0.9, comp: 'lighter' }
     };
     function ramp(p, t) {
@@ -259,8 +259,8 @@
       ctx.globalCompositeOperation = P.comp;
       // soft glow at the crossing
       var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(S * 0.9, Math.min(W, H) / 2));
-      g.addColorStop(0, night ? 'rgba(217,27,92,0.14)' : 'rgba(217,27,92,0.06)');
-      g.addColorStop(1, 'rgba(217,27,92,0)');
+      g.addColorStop(0, night ? 'rgba(214, 42, 157,0.14)' : 'rgba(214, 42, 157,0.06)');
+      g.addColorStop(1, 'rgba(214, 42, 157,0)');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
       // One pass: position every particle, then draw them batched by colour and brightness
@@ -581,4 +581,218 @@
       if (r.bottom < 0) el.classList.add('ob-in');
     });
   }, 1500);
+})();
+
+/* v2: typewriter for the home "AI is all we do" cards. Each character is wrapped in a span that
+   holds its place while hidden, so nothing reflows; a screen-reader copy carries the full text. */
+(function initTypewriter() {
+  var cards = document.querySelectorAll('.hwh-beliefs .hwh-belief');
+  if (!cards.length) return;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+
+  function split(el) {
+    var text = el.textContent;
+    var sr = document.createElement('span'); sr.className = 'gx-tw-sr'; sr.textContent = text;
+    var vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
+    var chars = [];
+    for (var i = 0; i < text.length; i++) {
+      var c = document.createElement('span'); c.className = 'gx-type-c'; c.textContent = text[i];
+      vis.appendChild(c); chars.push(c);
+    }
+    el.textContent = ''; el.appendChild(sr); el.appendChild(vis);
+    return chars;
+  }
+
+  var jobs = Array.prototype.map.call(cards, function (card) {
+    var h = card.querySelector('.hwh-belief-h'), p = card.querySelector('p');
+    return { card: card, parts: [h && { chars: split(h), speed: 38 }, p && { chars: split(p), speed: 15 }].filter(Boolean) };
+  });
+
+  function type(job, delay) {
+    var queue = [];
+    job.parts.forEach(function (part, k) {
+      part.chars.forEach(function (c) { queue.push({ c: c, speed: part.speed }); });
+      if (k < job.parts.length - 1) queue.push({ pause: 260 });
+    });
+    var prev = null, i = 0;
+    function step() {
+      if (i >= queue.length) { setTimeout(function () { if (prev) prev.classList.remove('is-cur'); }, 1600); return; }
+      var q = queue[i++];
+      if (q.pause) return setTimeout(step, q.pause * .7);
+      if (prev) prev.classList.remove('is-cur');
+      q.c.classList.add('is-on', 'is-cur'); prev = q.c;
+      var ch = q.c.textContent, extra = /[.,]/.test(ch) ? 80 : 0;
+      setTimeout(step, q.speed + extra + Math.random() * q.speed * .6);
+    }
+    setTimeout(step, delay);
+  }
+
+  // Each card starts when it is well inside the viewport; cards that arrive together type in a
+  // gentle cascade rather than all at once.
+  var lastStart = 0;
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      var job = jobs.filter(function (j) { return j.card === e.target; })[0];
+      if (!job || job.started) return;   // one entry list can hold the same card twice
+      job.started = true;
+      var now = Date.now(), at = Math.max(now + 300, lastStart + 450);
+      lastStart = at;
+      type(job, at - now);
+    });
+  }, { threshold: 0.6, rootMargin: '0px 0px -8% 0px' });
+  jobs.forEach(function (j) { io.observe(j.card); });
+})();
+
+/* v2: focus view for the home "What We Deliver" deck. Hovering the front card grows a copy of it
+   into the centre of the screen over a dimmed page; scrolling keeps driving the deck, and the
+   copy follows whichever card is in front. Pointer devices with hover only. */
+(function initDeckFocus() {
+  var deck = document.querySelector('[data-gx-deck]');
+  if (!deck || !window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  var cards = Array.prototype.slice.call(deck.querySelectorAll('.gx-deck-card'));
+  var navItems = Array.prototype.slice.call(deck.querySelectorAll('[data-deck-go]'));
+  var track = deck.querySelector('.gx-deck-track');
+  if (cards.length < 2 || !track) return;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  var N = cards.length, root = null, stage, pad, prevBtn, nextBtn, cap, current = null, shownIdx = -1;
+  var open = false, closeTimer = 0, intentTimer = 0, cooldownUntil = 0, lastX = 0, lastY = 0;
+  var CW = 380, CH = 418;
+
+  function frontIdx() { for (var i = 0; i < N; i++) if (cards[i].classList.contains('is-front')) return i; return -1; }
+  function scaleFor() { return Math.max(1.05, Math.min(1.75, (innerHeight * 0.8) / CH, (innerWidth * 0.5) / CW)); }
+  var ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
+
+  function build() {
+    root = document.createElement('div');
+    root.className = 'hwh gx-dz-root';
+    root.innerHTML = '<div class="gx-dz-backdrop"></div><div class="gx-dz-stage"><div class="gx-dz-pad"></div>' +
+      '<div class="gx-deck gx-dz"></div>' +
+      '<button type="button" class="gx-dz-nav gx-dz-prev" aria-label="Previous capability" style="transform:scaleX(-1)">' + ARROW + '</button>' +
+      '<button type="button" class="gx-dz-nav gx-dz-next" aria-label="Next capability">' + ARROW + '</button>' +
+      '<p class="gx-dz-cap"></p></div>';
+    document.body.appendChild(root);
+    stage = root.querySelector('.gx-dz-stage'); pad = root.querySelector('.gx-dz-pad');
+    prevBtn = root.querySelector('.gx-dz-prev'); nextBtn = root.querySelector('.gx-dz-next'); cap = root.querySelector('.gx-dz-cap');
+    root.querySelector('.gx-dz-backdrop').addEventListener('click', close);
+    prevBtn.addEventListener('click', function () { go(shownIdx - 1); });
+    nextBtn.addEventListener('click', function () { go(shownIdx + 1); });
+    // leaving the card + arrows area (the pad) closes, after a short grace period
+    document.addEventListener('pointermove', function (e) {
+      if (!open) return;
+      var r = pad.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) scheduleClose(); else cancelClose();
+    }, { passive: true });
+  }
+
+  function layout() {
+    var s = scaleFor(), w = CW * s, h = CH * s;
+    var gap = Math.min(110, Math.max(70, innerWidth * 0.05));
+    prevBtn.style.left = -(w / 2 + gap) + 'px'; nextBtn.style.left = (w / 2 + gap) + 'px';
+    cap.style.top = (h / 2 + 18) + 'px';
+    pad.style.cssText = 'left:' + -(w / 2 + gap + 50) + 'px;top:' + -(h / 2 + 30) + 'px;width:' + (w + 2 * gap + 100) + 'px;height:' + (h + 90) + 'px';
+    return s;
+  }
+
+  function makeCopy(i) {
+    var c = cards[i].cloneNode(true);
+    c.removeAttribute('id'); c.removeAttribute('style'); c.removeAttribute('aria-hidden');
+    c.classList.remove('is-out'); c.classList.add('is-front');
+    c.tabIndex = 0;
+    return c;
+  }
+
+  function show(i, fromRect) {
+    var host = root.querySelector('.gx-dz');
+    var s = layout();
+    var next = makeCopy(i);
+    if (fromRect) {
+      // grow out of the card's place on the page
+      var dx = fromRect.left + fromRect.width / 2 - innerWidth / 2, dy = fromRect.top + fromRect.height / 2 - innerHeight / 2;
+      next.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + (fromRect.width / CW) + ')';
+    } else {
+      next.style.transform = 'translateY(60px) scale(' + s * 0.92 + ')'; next.style.opacity = '0';
+    }
+    host.appendChild(next);
+    void next.offsetWidth;
+    next.style.transform = 'scale(' + s + ')'; next.style.opacity = '';
+    if (current && current !== next) {
+      var old = current;
+      old.classList.add('is-leaving');
+      old.style.transform = 'translateY(-60px) scale(' + s * 0.92 + ')';
+      setTimeout(function () { old.remove(); }, 450);
+    }
+    current = next; shownIdx = i;
+    prevBtn.disabled = i <= 0; nextBtn.disabled = i >= N - 1;
+    var t = cards[i].querySelector('.gx-deck-title');
+    cap.innerHTML = '<b>' + (i < 9 ? '0' : '') + (i + 1) + '</b> / ' + (N < 10 ? '0' : '') + N + ' &nbsp;·&nbsp; scroll to browse';
+    if (t) current.setAttribute('aria-label', t.textContent);
+  }
+
+  function openFocus() {
+    var i = frontIdx(); if (i < 0 || open) return;
+    if (!root) build();
+    open = true;
+    root.style.display = 'block';
+    show(i, reduce.matches ? null : cards[i].getBoundingClientRect());
+    requestAnimationFrame(function () { root.classList.add('is-open'); });
+    document.addEventListener('keydown', onKey);
+  }
+  function close() {
+    if (!open) return;
+    open = false; cancelClose(); cooldownUntil = Date.now() + 700;
+    root.classList.remove('is-open');
+    if (current) {
+      var i = frontIdx(), r = i >= 0 ? cards[i].getBoundingClientRect() : null;
+      if (r && !reduce.matches) {
+        var dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight / 2;
+        current.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + (r.width / CW) + ')';
+      } else current.style.opacity = '0';
+    }
+    document.removeEventListener('keydown', onKey);
+    setTimeout(function () { if (!open) { root.style.display = 'none'; root.querySelector('.gx-dz').innerHTML = ''; current = null; shownIdx = -1; } }, 520);
+  }
+  function scheduleClose() { if (!open || closeTimer) return; closeTimer = setTimeout(function () { closeTimer = 0; close(); }, 320); }
+  function cancelClose() { if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; } }
+  function onKey(e) {
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') go(shownIdx + 1);
+    else if (e.key === 'ArrowLeft') go(shownIdx - 1);
+  }
+  function go(i) {
+    if (i < 0 || i >= N || !navItems[i]) return;
+    navItems[i].click();   // scrolls the page to that card; the observer below swaps the copy
+  }
+
+  // follow the deck: swap the copy when the front card changes
+  var mo = new MutationObserver(function () {
+    if (!open) return;
+    var i = frontIdx();
+    if (i >= 0 && i !== shownIdx) show(i, null);
+  });
+  cards.forEach(function (c) { mo.observe(c, { attributes: true, attributeFilter: ['class'] }); });
+
+  // close once the deck scrolls out of its pinned stretch
+  addEventListener('scroll', function () {
+    if (!open) return;
+    var r = track.getBoundingClientRect();
+    if (r.top > innerHeight * 0.35 || r.bottom < innerHeight * 0.65) close();
+  }, { passive: true });
+  addEventListener('resize', function () { if (open && current) { var s = layout(); current.style.transform = 'scale(' + s + ')'; } });
+
+  // hover intent: a real pointer movement resting on the front card for a moment
+  deck.querySelector('.gx-deck-cards').addEventListener('pointermove', function (e) {
+    var card = e.target.closest && e.target.closest('.gx-deck-card');
+    if (open || Date.now() < cooldownUntil || !card || !card.classList.contains('is-front')) return;
+    lastX = e.clientX; lastY = e.clientY;
+    if (!intentTimer) intentTimer = setTimeout(function () {
+      intentTimer = 0;
+      // still resting on the front card? (hit-test the last pointer position)
+      var el = document.elementFromPoint(lastX, lastY), c = el && el.closest && el.closest('.gx-deck-card');
+      if (c && c.classList.contains('is-front') && deck.contains(c)) openFocus();
+    }, 220);
+  });
+  deck.querySelector('.gx-deck-cards').addEventListener('pointerleave', function () { if (intentTimer) { clearTimeout(intentTimer); intentTimer = 0; } });
 })();

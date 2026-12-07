@@ -1,5 +1,5 @@
 // Zero-dependency static server for dist/ with clean-URL routing.
-//   npm run serve            -> http://localhost:4321
+//   npm run serve            -> http://localhost:4322
 //   PORT=8080 npm run serve
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const PORT = Number(process.env.PORT || 4321);
+const PORT = Number(process.env.PORT || 4322);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',

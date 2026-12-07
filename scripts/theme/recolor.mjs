@@ -7,14 +7,14 @@
 // mode; when the two differ the colour is replaced by a custom property (var(--gxN)) whose Day and
 // Night values live in /styles/glocal-palette.css, switched by <html data-theme="day|night">.
 //
-// Palette taken from glocalrpo.com: magenta #D91B5C, slate teal #305868, crimson #A70F41,
-// blush #FF8FAB / #FFC2D1, charcoal #1D1D1D, off-white #F8F8F8.
+// v2 "Aurora" palette: orchid magenta #D62A9D, deep plum #5A2A63, plum-black #12070F,
+// rose pink #F59AD3 / #FBD0EA, soft pink-white text.
 //
 //   Day    every neutral surface -> white / soft cool off-white (the darker the original, the
 //          more it reads as a tinted panel), every neutral text -> slate ink, scrims -> white
 //          veils; buttons -> Glocal magenta, tinted panels -> blush / pale slate,
 //          accent text -> magenta (blush pink where it lands on a dark surface, theme.js)
-//   Night  light surfaces -> raised slate charcoal, dark surfaces -> deep charcoal,
+//   Night  light surfaces -> raised plum glass, dark surfaces -> deep plum-black,
 //          buttons -> Glocal magenta, pale tints -> dark rose; dark text -> soft white,
 //          accent text -> blush pink
 //
@@ -69,12 +69,13 @@ const isRed = ({ h, s, c }) => c > 0.25 && s > 0.45 && (h < 12 || h > 340);   //
 const isAccent = ({ c, l }) => c >= 0.12 && l > 0.18;
 
 // Hue / saturation families (lightness is derived from each original colour)
+// v2 "Aurora" palette: deep plum-black grounds, orchid magenta accents, rose-pink highlights.
 const H = {
-  slate: 197,      // #305868 slate teal
-  ink: 200,        // slate ink / charcoal greys
-  magenta: 339,    // #D91B5C
-  pink: 345,       // #FF8FAB blush
-  blush: 340,      // warm white
+  slate: 292,      // #5a2a63 deep plum-violet (secondary surfaces)
+  ink: 318,        // plum ink / plum-black greys
+  magenta: 322,    // #D62A9D orchid magenta
+  pink: 326,       // #F59AD3 rose pink
+  blush: 322,      // warm pink-white
 };
 
 /**
@@ -163,7 +164,7 @@ function mapNight(p, hsl, role) {
   // charcoal veils and dark hairlines faint light ones.
   if (!accent && p.a < 0.9 && role !== 'text' && role !== 'var') {
     if ((role === 'bg' || role === 'grad') && l < 0.3 && hsl.c > 0.02) return R(out(H.ink, 0.3, 0.05 + l * 0.3));
-    if ((role === 'bg' || role === 'grad') && l >= 0.5 && p.a >= 0.5) return R(out(H.ink, 0.22, 0.085 + (l - 0.5) * 0.2, p.a, false));
+    if ((role === 'bg' || role === 'grad') && l >= 0.5 && p.a >= 0.5) return R(out(H.ink, 0.3, 0.07 + (l - 0.5) * 0.13, p.a, false));
     if (role === 'border' && l < 0.5) return R(out(H.ink, 0.25, 0.9, p.a * 0.9, false));
     return R(p.orig);
   }
@@ -181,8 +182,8 @@ function mapNight(p, hsl, role) {
       if (accent && l < 0.25) return R(out(H.ink, 0.3, 0.05 + l * 0.3));
       if (accent && l < 0.42) return { value: out(H.slate, 0.37, 0.24), lime: p.a >= 0.85 };
       if (accent) return { value: magenta(0.47 + (l - 0.5) * 0.08), lime: p.a >= 0.85 };
-      if (l >= 0.5) return R(out(H.ink, 0.22, 0.085 + (l - 0.5) * 0.2));
-      return R(out(H.ink, 0.3, 0.05 + l * 0.3));
+      if (l >= 0.5) return R(out(H.ink, 0.3, 0.07 + (l - 0.5) * 0.13));
+      return R(out(H.ink, 0.45, 0.045 + l * 0.3));
     }
     case 'border': {
       if (accent) return R(pink(0.7, 0.85));

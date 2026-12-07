@@ -16,7 +16,7 @@ import { chromium } from 'playwright-core';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '.cache', 'compare');
-const LOCAL = process.env.LOCAL_ORIGIN || 'http://localhost:4321';
+const LOCAL = process.env.LOCAL_ORIGIN || 'http://localhost:4322';
 const LIVE = 'https://hatchworks.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
